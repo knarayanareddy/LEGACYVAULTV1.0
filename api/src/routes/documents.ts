@@ -73,6 +73,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
     { preHandler: authMiddleware },
     async (request, reply) => {
       const { vaultPubkey, docId } = request.params;
+      const wallet = request.user!.wallet;
 
       const schema = z.object({
         onChainTxSignature: z.string().min(1),
@@ -83,8 +84,20 @@ export async function documentRoutes(fastify: FastifyInstance) {
         return reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: body.error.message } });
       }
 
-      const doc = await prisma.document.update({
+      const vault = await prisma.vault.findUnique({ where: { pubkey: vaultPubkey } });
+      if (!vault || vault.ownerPubkey !== wallet) {
+        return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Only the vault owner can confirm documents.' } });
+      }
+
+      const existing = await prisma.document.findFirst({
         where: { id: docId, vaultPubkey },
+      });
+      if (!existing) {
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Document not found.' } });
+      }
+
+      const doc = await prisma.document.update({
+        where: { id: existing.id },
         data: { onChainTx: body.data.onChainTxSignature },
       });
 

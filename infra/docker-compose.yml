@@ -10,8 +10,19 @@ services:
     ports:
       - "3000:3000"
     environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - HOST=${HOST:-0.0.0.0}
+      - PORT=3000
+      - TRUST_PROXY=${TRUST_PROXY:-false}
+      - CORS_ORIGIN=${CORS_ORIGIN}
       - DATABASE_URL=${DATABASE_URL}
       - REDIS_URL=${REDIS_URL}
+      - SOLANA_CLUSTER=${SOLANA_CLUSTER:-devnet}
+      - SOLANA_RPC_ENDPOINT=${SOLANA_RPC_ENDPOINT}
+      - PROGRAM_ID=${PROGRAM_ID}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - ENABLE_DEMO_TOKEN=${ENABLE_DEMO_TOKEN:-false}
     depends_on:
       - postgres
       - redis
