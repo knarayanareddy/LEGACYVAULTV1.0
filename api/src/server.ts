@@ -19,6 +19,7 @@ collectDefaultMetrics();
 
 export async function buildServer() {
   const fastify = Fastify({
+    trustProxy: config.trustProxy,
     logger: {
       level: config.isDev ? 'debug' : 'info',
       transport: config.isDev
@@ -44,11 +45,11 @@ export async function buildServer() {
   await fastify.register(rateLimit, {
     ...rateLimitConfig,
     keyGenerator: (request) => {
-      return (
-        request.headers['x-forwarded-for']?.toString() ||
-        request.ip ||
-        'unknown'
-      );
+      if (config.trustProxy) {
+        const forwarded = request.headers['x-forwarded-for']?.toString().split(',')[0]?.trim();
+        if (forwarded) return forwarded;
+      }
+      return request.ip || 'unknown';
     },
   });
 
@@ -104,8 +105,8 @@ const isEntryPoint = (import.meta.url.includes('server.ts') || process.argv[1]?.
 if (isEntryPoint) {
   buildServer().then(async (fastify) => {
     try {
-      await fastify.listen({ port: config.port, host: '0.0.0.0' });
-      console.log(`\n🚀 LegacyVault API running on port ${config.port}`);
+      await fastify.listen({ port: config.port, host: config.host });
+      console.log(`\n🚀 LegacyVault API running on ${config.host}:${config.port}`);
       console.log(`   Environment: ${config.nodeEnv}`);
       console.log(`   Cluster:     ${config.cluster}`);
       console.log(`   Program ID:  ${config.programId}`);

@@ -24,9 +24,11 @@ export async function authMiddleware(
     }
 
     const token = authHeader.split(' ')[1];
+    const demoTokenEnabled =
+      process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_TOKEN === 'true';
     let payload: JWTPayload;
-    if (token === 'demo_token') {
-      payload = { sub: '8LT8WWA6hNBeaLXqYgGFEuqxMm4Ngd9y2mjETAgvjHpf', wallet: '8LT8WWA6hNBeaLXqYgGFEuqxMm4Ngd9y2mjETAgvjHpf' };
+    if (token === 'demo_token' && demoTokenEnabled) {
+      payload = { wallet: '8LT8WWA6hNBeaLXqYgGFEuqxMm4Ngd9y2mjETAgvjHpf' };
     } else {
       payload = verifyJWT(token);
     }

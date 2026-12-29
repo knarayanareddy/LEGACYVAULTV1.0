@@ -1,11 +1,37 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProd = nodeEnv === 'production';
+
+const requiredInProduction = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL', 'PROGRAM_ID'] as const;
+
+if (isProd) {
+  const missing = requiredInProduction.filter((name) => {
+    const value = (process.env[name] || '').trim();
+    return !value || value.toLowerCase().includes('replace') || value === 'change-me';
+  });
+  if (missing.length > 0) {
+    throw new Error(`Missing or placeholder production configuration: ${missing.join(', ')}`);
+  }
+  const jwtSecret = process.env.JWT_SECRET || '';
+  const refreshSecret = process.env.JWT_REFRESH_SECRET || '';
+  if (jwtSecret.length < 32 || refreshSecret.length < 32) {
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must each be at least 32 characters in production');
+  }
+  if (jwtSecret === refreshSecret) {
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different values');
+  }
+}
+
 export const config = {
   // Server
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   port: parseInt(process.env.PORT || '3001', 10),
+  host: process.env.HOST || '127.0.0.1',
+  trustProxy: process.env.TRUST_PROXY === 'true',
   apiBaseUrl: process.env.API_BASE_URL || 'http://localhost:3001',
+  enableDemoToken: !isProd && process.env.ENABLE_DEMO_TOKEN === 'true',
 
   // Solana
   cluster: process.env.SOLANA_CLUSTER || 'devnet',
@@ -40,14 +66,15 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
 
   // Misc
-  isDev: process.env.NODE_ENV === 'development',
-  isProd: process.env.NODE_ENV === 'production',
+  isDev: nodeEnv === 'development',
+  isProd,
 } as const;
 
-// Validate required env vars
-const requiredEnvVars = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL', 'PROGRAM_ID'];
-for (const envVar of requiredEnvVars) {
-  if (!process.env[envVar]) {
-    console.warn(`⚠️ Missing recommended environment variable: ${envVar}`);
+// Warn for missing recommended env vars outside production.
+if (!isProd) {
+  for (const envVar of requiredInProduction) {
+    if (!process.env[envVar]) {
+      console.warn(`⚠️ Missing recommended environment variable: ${envVar}`);
+    }
   }
 }

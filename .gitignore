@@ -16,15 +16,20 @@ test-ledger/
 # Misc
 .DS_Store
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+!.env.*.example
 
-# Logs
+# Logs and local build/runtime artifacts
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+temp_clone/
+scratch/
+.anchor/
+api/dist/
+node_modules/
 
 # Editor
 .vscode/
@@ -34,4 +39,3 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
-.env
